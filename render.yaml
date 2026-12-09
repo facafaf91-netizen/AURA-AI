@@ -1,12 +1,12 @@
 services:
   - type: web
-    name: aura-ai
+    name: aura-ai-facafaf91
     runtime: node
     plan: free
     region: frankfurt
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api/health
+    healthCheckPath: /healthz
     autoDeployTrigger: off
     envVars:
       - key: NODE_ENV
