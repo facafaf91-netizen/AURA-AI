@@ -129,7 +129,7 @@ async function refreshHealth() {
     pill.classList.toggle('disconnected', !data.connected);
     text.textContent = data.connected ? 'ИИ подключён' : 'ИИ не подключён';
     renderModelSelect(data.models || [], data.defaultModel || DEFAULT_MODEL);
-    if (!data.connected && lastConnectionState !== false) showToast('Запустите Ollama и установите языковую модель.');
+    if (!data.connected && lastConnectionState !== false) showToast(data.provider === 'groq' ? 'Проверьте GROQ_API_KEY на сервере.' : 'Запустите Ollama и установите языковую модель.');
     lastConnectionState = data.connected;
   } catch {
     pill.classList.add('disconnected');
