@@ -240,7 +240,7 @@ async function handleChat(req, res) {
     });
   } catch (error) {
     sendJson(res, 503, {
-      error: 'Не удалось подключиться к Ollama. Убедитесь, что Ollama установлена и запущена.',
+      error: 'Не удалось связаться с выбранным ИИ-провайдером. Проверьте его настройки и доступность.',
       details: error.message
     });
     return;
@@ -250,7 +250,7 @@ async function handleChat(req, res) {
     let details = '';
     try { details = (await upstream.text()).slice(0, 1200); } catch { /* ignore */ }
     sendJson(res, upstream.status, {
-      error: 'Ollama не смогла запустить модель. Проверьте её имя и установку.',
+      error: 'ИИ-провайдер не смог запустить выбранную модель. Проверьте API-ключ и имя модели.',
       details
     });
     return;
