@@ -27,5 +27,9 @@ start "" "http://localhost:3000"
 echo.
 echo Чтобы остановить сервер, нажмите Ctrl+C.
 echo.
-node server.mjs
+if exist .env (
+  node --env-file=.env server.mjs
+) else (
+  node server.mjs
+)
 pause
