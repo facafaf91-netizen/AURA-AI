@@ -1,0 +1,3 @@
+{$DOMAIN} {
+  reverse_proxy aura:3000
+}
