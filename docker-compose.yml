@@ -1,0 +1,44 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    # Порт Ollama намеренно не опубликован наружу.
+
+  aura:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      OLLAMA_URL: http://ollama:11434
+      AURA_MODEL: qwen3:4b
+      AURA_USER: ${AURA_USER:-aura}
+      AURA_PASSWORD: ${AURA_PASSWORD:?Set AURA_PASSWORD in .env (at least 16 characters)}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: ["https"]
+    depends_on:
+      - aura
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  ollama_data:
+  caddy_data:
+  caddy_config:
