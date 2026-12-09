@@ -330,6 +330,10 @@ async function handleChat(req, res) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
+  if (req.method === 'GET' && url.pathname === '/healthz') {
+    sendJson(res, 200, { status: 'ok' });
+    return;
+  }
   if (!requireAuthentication(req, res)) return;
   if (req.method === 'GET' && url.pathname === '/api/health') {
     const status = await getAIStatus();
