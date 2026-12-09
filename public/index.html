@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="description" content="AURA AI — личный ИИ-ассистент, работающий локально на вашем компьютере.">
+  <title>AURA AI — личный ИИ</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%237c6cff'/%3E%3Cpath d='M32 10 52 50H40l-3-7H26l-3 7H12L32 10Zm0 17-4 9h8l-4-9Z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <div class="brand-mark"><span>A</span></div>
+        <div class="brand-copy"><strong>AURA<span> AI</span></strong><small>PERSONAL INTELLIGENCE</small></div>
+        <button class="icon-button mobile-close" id="closeSidebar" title="Закрыть меню" aria-label="Закрыть меню">×</button>
+      </div>
+
+      <button class="new-chat-button" id="newChatButton"><span class="plus">＋</span> Новый диалог <span class="shortcut">Ctrl K</span></button>
+
+      <div class="sidebar-section-head"><span>ИСТОРИЯ</span><button class="tiny-icon-button" id="clearHistory" title="Очистить историю" aria-label="Очистить историю">⌫</button></div>
+      <div class="chat-list" id="chatList"><div class="history-empty">Здесь появятся ваши диалоги</div></div>
+
+      <div class="sidebar-bottom">
+        <div class="local-card">
+          <div class="local-icon"><span></span></div>
+          <div><strong>Локальный режим</strong><small>Ваши сообщения остаются на ПК</small></div>
+        </div>
+        <div class="sidebar-foot"><span class="tiny-orb"></span> AURA AI <span class="version">v1.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-button" id="openSidebar" title="Открыть меню" aria-label="Открыть меню">☰</button>
+          <div class="breadcrumb">Рабочее пространство <span>/</span> <b id="topTitle">Новый диалог</b></div>
+        </div>
+        <div class="topbar-right">
+          <div class="connection-pill" id="connectionPill"><span class="status-dot"></span><span id="connectionText">Проверка ИИ…</span></div>
+          <label class="model-select-wrap" title="Выбрать установленную модель">
+            <span class="model-spark">✳</span>
+            <select id="modelSelect" aria-label="Модель ИИ"><option value="">Загрузка моделей…</option></select>
+            <span class="select-chevron">⌄</span>
+          </label>
+          <button class="icon-button export-button" id="exportChat" title="Экспортировать диалог" aria-label="Экспортировать диалог">⇩</button>
+        </div>
+      </header>
+
+      <section class="conversation-area" id="conversationArea">
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="hero-orb-wrap"><div class="hero-orb"><div class="orb-core"></div><i class="orb-ring ring-one"></i><i class="orb-ring ring-two"></i><i class="orb-star star-one">✦</i><i class="orb-star star-two">✧</i></div></div>
+          <div class="eyebrow"><span></span> ВАШ ЛИЧНЫЙ ИНТЕЛЛЕКТ</div>
+          <h1>Думай шире.<br><em>Создавай больше.</em></h1>
+          <p class="welcome-description">Привет! Я AURA — твой ИИ-помощник.<br>Идеи, код, обучение и сложные задачи — начнём?</p>
+          <div class="suggestion-grid">
+            <button class="suggestion-card" data-prompt="Помоги придумать и спланировать необычный проект с нуля."><span class="suggestion-icon violet">✳</span><span><b>Придумать проект</b><small>От идеи до реализации</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="Объясни сложную тему простыми словами и приведи примеры."><span class="suggestion-icon blue">⌘</span><span><b>Разобраться в теме</b><small>Понятно и по шагам</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="Напиши пример приложения и объясни, как его запустить."><span class="suggestion-icon orange">{ }</span><span><b>Написать код</b><small>Разработка и отладка</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="Предложи пять оригинальных творческих идей и развей лучшую."><span class="suggestion-icon green">✧</span><span><b>Найти вдохновение</b><small>Новые идеи и концепции</small></span><span class="suggestion-arrow">↗</span></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+
+      <footer class="composer-zone">
+        <div class="mode-row">
+          <span class="mode-label">РЕЖИМ</span>
+          <div class="mode-switch" role="group" aria-label="Режим помощника">
+            <button class="mode-button active" data-mode="assistant">Общий</button>
+            <button class="mode-button" data-mode="coder">Программист</button>
+            <button class="mode-button" data-mode="tutor">Учитель</button>
+            <button class="mode-button" data-mode="creative">Креатив</button>
+          </div>
+        </div>
+        <form class="composer" id="composerForm">
+          <textarea id="messageInput" rows="1" maxlength="30000" placeholder="Напишите сообщение AURA…" aria-label="Сообщение"></textarea>
+          <div class="composer-bottom">
+            <div class="composer-hint"><kbd>Enter</kbd> отправить <span>·</span> <kbd>Shift + Enter</kbd> новая строка</div>
+            <div class="composer-actions"><span class="char-count" id="charCount">0 / 30000</span><button class="send-button" id="sendButton" type="submit" aria-label="Отправить сообщение"><span>↑</span></button></div>
+          </div>
+        </form>
+        <div class="disclaimer"><span class="shield">◇</span> AURA может ошибаться. Проверяйте важную информацию.</div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="confirm-modal"><div class="modal-icon">⌫</div><h3>Очистить историю?</h3><p>Все сохранённые диалоги будут удалены из этого браузера.</p><div class="modal-actions"><button class="secondary-button" id="cancelClear">Отмена</button><button class="danger-button" id="confirmClear">Удалить всё</button></div></div>
+  </div>
+</body>
+</html>
