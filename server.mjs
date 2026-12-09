@@ -18,7 +18,7 @@ if (process.env.NODE_ENV === 'production' && AUTH_PASSWORD.length < 16) {
 const OLLAMA_URL = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_API_URL = (process.env.GROQ_API_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const AI_PROVIDER = (process.env.AURA_PROVIDER || (GROQ_API_KEY ? 'groq' : 'ollama')).toLowerCase();
 const DEFAULT_MODEL = AI_PROVIDER === 'groq' ? GROQ_MODEL : (process.env.AURA_MODEL || 'qwen3:4b');
 const MAX_BODY = 1_500_000;
