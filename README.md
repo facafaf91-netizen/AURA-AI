@@ -64,7 +64,8 @@ AURA AI — веб-приложение с собственным интерфе
    docker compose exec ollama ollama pull qwen3:4b
    ```
 
-6. Откройте `https://ai.example.com`. Caddy автоматически запросит TLS-сертификат, если DNS уже настроен и порты 80/443 доступны. В режиме Groq модель устанавливать через Ollama не требуется.
+5. Запустите `docker compose --profile https up -d --build`. В режиме Groq локальную модель скачивать не нужно. Для режима Ollama выполните `docker compose exec ollama ollama pull qwen3:4b`.
+6. Откройте `https://ai.example.com`. Caddy автоматически запросит TLS-сертификат, если DNS уже настроен и порты 80/443 доступны.
 
 `ollama` не публикует порт 11434 наружу. Веб-сервер слушает только внутреннюю Docker-сеть и локальный порт 3000; публичный HTTPS-трафик проходит через Caddy. Вход защищён HTTP Basic Auth значениями `AURA_USER` и `AURA_PASSWORD`.
 
