@@ -1,0 +1,13 @@
+{
+  "name": "aura-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AURA AI — локальный ИИ-ассистент на базе Ollama",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
