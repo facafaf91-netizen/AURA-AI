@@ -16,7 +16,11 @@ if (process.env.NODE_ENV === 'production' && AUTH_PASSWORD.length < 16) {
   process.exit(1);
 }
 const OLLAMA_URL = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
-const DEFAULT_MODEL = process.env.AURA_MODEL || 'qwen3:4b';
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const GROQ_API_URL = (process.env.GROQ_API_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const AI_PROVIDER = (process.env.AURA_PROVIDER || (GROQ_API_KEY ? 'groq' : 'ollama')).toLowerCase();
+const DEFAULT_MODEL = AI_PROVIDER === 'groq' ? GROQ_MODEL : (process.env.AURA_MODEL || 'qwen3:4b');
 const MAX_BODY = 1_500_000;
 
 const SYSTEM_PROMPTS = {
@@ -95,7 +99,33 @@ async function readJson(req) {
   }
 }
 
-async function getOllamaStatus() {
+async function getAIStatus() {
+  if (AI_PROVIDER === 'groq') {
+    if (!GROQ_API_KEY) {
+      return { connected: false, provider: 'groq', models: [], defaultModel: DEFAULT_MODEL, error: 'Добавьте GROQ_API_KEY в переменные окружения сервера.' };
+    }
+    try {
+      const response = await fetch(`${GROQ_API_URL}/models`, {
+        headers: { Authorization: `Bearer ${GROQ_API_KEY}` },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) throw new Error(`Groq вернул HTTP ${response.status}`);
+      const data = await response.json();
+      return {
+        connected: true,
+        provider: 'groq',
+        models: (data.data || []).filter((model) => model.active !== false).map((model) => ({
+          name: model.id,
+          size: 0,
+          parameterSize: ''
+        })),
+        defaultModel: DEFAULT_MODEL
+      };
+    } catch (error) {
+      return { connected: false, provider: 'groq', models: [], defaultModel: DEFAULT_MODEL, error: error.message || 'Не удалось связаться с Groq.' };
+    }
+  }
+
   try {
     const response = await fetch(`${OLLAMA_URL}/api/tags`, {
       signal: AbortSignal.timeout(2500)
@@ -104,6 +134,7 @@ async function getOllamaStatus() {
     const data = await response.json();
     return {
       connected: true,
+      provider: 'ollama',
       models: (data.models || []).map((model) => ({
         name: model.name,
         size: model.size || 0,
@@ -114,13 +145,13 @@ async function getOllamaStatus() {
   } catch (error) {
     return {
       connected: false,
+      provider: 'ollama',
       models: [],
       defaultModel: DEFAULT_MODEL,
       error: error.message || 'Не удалось связаться с Ollama.'
     };
   }
 }
-
 async function serveStatic(req, res, pathname) {
   let requestedPath;
   try {
@@ -185,13 +216,24 @@ async function handleChat(req, res) {
 
   let upstream;
   try {
-    upstream = await fetch(`${OLLAMA_URL}/api/chat`, {
+    const providerMessages = [{ role: 'system', content: SYSTEM_PROMPTS[mode] }, ...messages];
+    const isGroq = AI_PROVIDER === 'groq';
+    upstream = await fetch(isGroq ? `${GROQ_API_URL}/chat/completions` : `${OLLAMA_URL}/api/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      headers: {
+        'Content-Type': 'application/json',
+        ...(isGroq ? { Authorization: `Bearer ${GROQ_API_KEY}` } : {})
+      },
+      body: JSON.stringify(isGroq ? {
         model,
         stream: true,
-        messages: [{ role: 'system', content: SYSTEM_PROMPTS[mode] }, ...messages],
+        messages: providerMessages,
+        temperature: mode === 'coder' ? 0.35 : 0.7,
+        max_completion_tokens: 4096
+      } : {
+        model,
+        stream: true,
+        messages: providerMessages,
         options: { temperature: mode === 'coder' ? 0.35 : 0.7, num_ctx: 8192 }
       }),
       signal: controller.signal
@@ -238,15 +280,28 @@ async function handleChat(req, res) {
       buffer = lines.pop() || '';
       for (const line of lines) {
         if (!line.trim()) continue;
+        let payload = line.trim();
+        if (AI_PROVIDER === 'groq') {
+          if (!payload.startsWith('data:')) continue;
+          payload = payload.slice(5).trim();
+          if (payload === '[DONE]') {
+            emit({ type: 'done', model });
+            continue;
+          }
+        }
         let chunk;
-        try { chunk = JSON.parse(line); } catch { continue; }
+        try { chunk = JSON.parse(payload); } catch { continue; }
         if (chunk.error) {
-          emit({ type: 'error', error: chunk.error });
+          emit({ type: 'error', error: chunk.error.message || chunk.error });
           continue;
         }
-        const token = chunk.message?.content;
+        const token = AI_PROVIDER === 'groq'
+          ? chunk.choices?.[0]?.delta?.content
+          : chunk.message?.content;
         if (token) emit({ type: 'token', token });
-        if (chunk.done) {
+        if (AI_PROVIDER === 'groq' && chunk.choices?.[0]?.finish_reason) {
+          emit({ type: 'done', model: chunk.model || model });
+        } else if (chunk.done) {
           emit({
             type: 'done',
             model: chunk.model || model,
@@ -256,7 +311,7 @@ async function handleChat(req, res) {
         }
       }
     }
-    if (buffer.trim()) {
+    if (buffer.trim() && AI_PROVIDER !== 'groq') {
       try {
         const chunk = JSON.parse(buffer);
         if (chunk.message?.content) emit({ type: 'token', token: chunk.message.content });
@@ -277,7 +332,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
   if (!requireAuthentication(req, res)) return;
   if (req.method === 'GET' && url.pathname === '/api/health') {
-    const status = await getOllamaStatus();
+    const status = await getAIStatus();
     sendJson(res, 200, { app: 'AURA AI', ...status });
     return;
   }
@@ -296,7 +351,9 @@ server.listen(PORT, HOST, () => {
   console.log('\n  AURA AI запущен');
   console.log(`  Откройте: http://localhost:${PORT}`);
   if (AUTH_PASSWORD) console.log(`  Защита паролем: включена (пользователь ${AUTH_USER})`);
-  console.log(`  Ollama:   ${OLLAMA_URL}`);
+  console.log(`  Провайдер: ${AI_PROVIDER === 'groq' ? 'Groq API' : 'Ollama (локально)'}`);
+  if (AI_PROVIDER === 'groq') console.log(`  Groq model: ${DEFAULT_MODEL}`);
+  else console.log(`  Ollama:   ${OLLAMA_URL}`);
   console.log(`  Модель по умолчанию: ${DEFAULT_MODEL}\n`);
 });
 
