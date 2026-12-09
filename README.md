@@ -15,12 +15,12 @@ AURA AI — веб-приложение с собственным интерфе
 
 ## Локальный запуск на Windows 10/11
 
-1. Установите [Node.js LTS](https://nodejs.org/en/download/) (20 или новее).
-2. Для локальной генерации установите [Ollama](https://ollama.com/download/windows).
-3. Запустите `install-model.bat`, чтобы загрузить `qwen3:4b` (примерно 2,5 ГБ).
+1. Установите [Node.js LTS](https://nodejs.org/en/download/) (20.6 или новее; рекомендуется актуальная LTS).
+2. Для Groq скопируйте `.env.example` в `.env`, затем задайте `AURA_PROVIDER=groq` и вставьте новый ключ в `GROQ_API_KEY`. Файл `.env` уже добавлен в `.gitignore`.
+3. Для локальной Ollama вместо Groq установите [Ollama](https://ollama.com/download/windows) и запустите `install-model.bat`, чтобы загрузить `qwen3:4b` (примерно 2,5 ГБ).
 4. Запустите `start.bat` и откройте `http://localhost:3000`.
 
-Чтобы использовать Groq вместо Ollama, задайте переменные `AURA_PROVIDER=groq` и `GROQ_API_KEY` перед запуском. Храните новый ключ только в локальном `.env` или в секретах вашего хостинга.
+В режиме Groq локальную Ollama устанавливать не требуется. Храните ключ только в локальном `.env` или в секретах вашего хостинга.
 
 Для менее мощного компьютера можно использовать `ollama pull qwen3:1.7b`, затем выбрать эту модель в интерфейсе.
 
